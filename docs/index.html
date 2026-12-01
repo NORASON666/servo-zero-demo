@@ -3,300 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>為什麼要先按 A 歸零，再鎖舵臂？｜micro:bit 感應垃圾桶</title>
+<title>為什麼要先按 A，再裝舵臂？</title>
 <style>
-  :root { --blue:#1f4e79; --orange:#e67e22; --red:#c0392b; --green:#1e8449; --ink:#1f2d3d; --line:#c8d3dd; }
+  :root { --blue:#1f6fb2; --orange:#f08a24; --red:#d64541; --green:#27ae60; --ink:#2c3e50; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:#f5f7fa; line-height:1.6; }
-  header { background:var(--blue); color:#fff; padding:18px 20px 16px; }
-  header .k { font-size:13px; opacity:.85; letter-spacing:.05em; }
-  header h1 { margin:2px 0 4px; font-size:clamp(22px,4vw,32px); line-height:1.25; }
-  header p { margin:0; font-size:16px; }
-  main { max-width:1100px; margin:0 auto; padding:16px; }
-  .rule { display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 14px; }
-  .rule div { flex:1 1 260px; background:#fff; border-radius:10px; padding:10px 14px; border-left:6px solid var(--blue); font-size:16px; }
-  .rule div:nth-child(2) { border-color:#7d3c98; }
-  .rule b { font-size:18px; }
-  h2 { font-size:21px; margin:18px 0 8px; color:var(--blue); }
-  .controls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; background:#fff; border-radius:10px; padding:10px 12px; border:1px solid var(--line); }
-  button { font:inherit; font-size:16px; font-weight:700; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; background:#e8eef4; color:var(--ink); }
-  button.primary { background:var(--blue); color:#fff; }
-  button.a { background:#2874a6; color:#fff; } button.b { background:#7d3c98; color:#fff; }
-  button.arm { background:var(--orange); color:#fff; }
-  button:disabled { opacity:.38; cursor:not-allowed; }
-  label { font-size:15px; display:flex; align-items:center; gap:6px; }
-  input[type=range] { width:150px; }
-  .stepno { font-weight:800; color:var(--blue); margin-left:auto; }
-  .pair { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
-  @media (max-width:760px){ .pair { grid-template-columns:1fr; } }
-  .card { background:#fff; border-radius:12px; border:2px solid var(--line); padding:10px 12px 12px; }
-  .card.bad { border-color:#e6b0aa; } .card.good { border-color:#a9dfbf; }
-  .card h3 { margin:0 0 2px; font-size:19px; }
-  .card.bad h3 { color:var(--red); } .card.good h3 { color:var(--green); }
-  .order { font-size:14px; color:#555; margin-bottom:4px; }
+  body { margin:0; font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; color:var(--ink); background:#fdf8ef; line-height:1.6; font-size:20px; }
+  main { max-width:880px; margin:0 auto; padding:16px; }
+  h1 { font-size:clamp(28px,6vw,40px); margin:8px 0 12px; text-align:center; line-height:1.3; }
+  h2 { font-size:26px; margin:30px 0 10px; text-align:center; }
+  .big3 { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  @media (max-width:640px){ .big3 { grid-template-columns:1fr; } }
+  .big3 > div { background:#fff; border-radius:16px; padding:12px 14px; text-align:center; box-shadow:0 2px 0 #eadfcc; }
+  .big3 .ic { font-size:40px; line-height:1.2; }
+  .so { margin:12px 0 0; background:#fff3c4; border:3px solid #f5c542; border-radius:16px; padding:12px; text-align:center; font-size:24px; font-weight:900; }
+  .tabs { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  .tab { font:inherit; font-size:20px; font-weight:800; border:3px solid #d5c9b3; background:#fff; border-radius:999px; padding:8px 18px; cursor:pointer; color:var(--ink); }
+  .tab.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .stage { background:#fff; border-radius:20px; padding:12px; box-shadow:0 3px 0 #eadfcc; }
   svg { width:100%; height:auto; display:block; }
-  .cap { min-height:3.4em; font-size:16.5px; background:#f8f9fb; border-radius:8px; padding:6px 10px; margin-top:6px; }
-  .meters { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; font-size:14px; }
-  .meters span { background:#eef3f7; border-radius:6px; padding:2px 8px; }
-  .meters b { font-variant-numeric:tabular-nums; }
-  .verdict { font-weight:800; font-size:17px; margin-top:6px; min-height:1.6em; }
-  .verdict.ok { color:var(--green); } .verdict.ng { color:var(--red); }
-  .takeaway { background:#fff8e6; border:2px solid #f0c36d; border-radius:10px; padding:10px 14px; margin-top:12px; font-size:17px; }
-  .sandbox { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:12px; margin-top:10px; }
-  @media (max-width:760px){ .sandbox { grid-template-columns:1fr; } }
-  .panel { background:#fff; border-radius:12px; border:1px solid var(--line); padding:12px; }
-  .panel .controls { border:0; padding:0; }
-  .log { font-size:15px; margin-top:8px; max-height:220px; overflow:auto; }
-  .log div { padding:3px 0; border-bottom:1px dashed #e1e6eb; }
-  footer { max-width:1100px; margin:10px auto 30px; padding:0 16px; font-size:13px; color:#6b7785; }
+  .cap { font-size:24px; font-weight:800; text-align:center; min-height:2.8em; display:flex; align-items:center; justify-content:center; padding:4px 8px; }
+  .dots { text-align:center; font-size:22px; letter-spacing:6px; color:#d5c9b3; }
+  .dots .on { color:var(--blue); }
+  .btns { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:8px; }
+  .btn { font:inherit; font-size:22px; font-weight:900; border:0; border-radius:16px; padding:12px 26px; cursor:pointer; background:#ece4d6; color:var(--ink); }
+  .btn.go { background:var(--blue); color:#fff; }
+  .btn:disabled { opacity:.35; cursor:not-allowed; }
+  .cards { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .card { font:inherit; font-size:22px; font-weight:900; border:0; border-radius:16px; padding:14px 18px; cursor:pointer; color:#fff; min-width:150px; }
+  .card.a { background:#2e86c1; } .card.arm { background:var(--orange); } .card.b { background:#8e44ad; }
+  .card:disabled { opacity:.3; cursor:not-allowed; }
+  .slots { display:flex; gap:8px; justify-content:center; align-items:center; margin:12px 0; flex-wrap:wrap; }
+  .slot { width:150px; height:60px; border:3px dashed #cbbfa8; border-radius:14px; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:20px; background:#fffdf8; }
+  .slot.f { border-style:solid; color:#fff; border-color:transparent; }
+  .slot.run { outline:5px solid #f5c542; }
+  .arrow { font-size:26px; color:#b5a98f; }
+  .result { font-size:26px; font-weight:900; text-align:center; min-height:1.6em; margin-top:6px; }
+  .result.ok { color:var(--green); } .result.ng { color:var(--red); }
+  details { margin:30px 0 10px; background:#fff; border-radius:14px; padding:10px 16px; font-size:16px; }
+  summary { cursor:pointer; font-weight:800; }
 </style>
 </head>
 <body>
-<header>
-  <div class="k">micro:bit × 位置型伺服馬達｜感應垃圾桶</div>
-  <h1>為什麼要先按 A 歸零，再鎖舵臂？</h1>
-  <p>馬達軸停在哪裡，肉眼看不出來。先讓程式把軸送回 0°，再把舵臂平放鎖上，「0°」才會剛好等於「蓋子關好」。</p>
-</header>
 <main>
-  <div class="rule">
-    <div><b>程式管「軸」</b><br>按 A，程式讓軸轉到 0°。軸轉到幾度，跟舵臂裝在哪一齒無關。</div>
-    <div><b>安裝管「舵臂」</b><br>鎖臂那一刻軸在幾度，那個角度就變成「蓋子關好」的位置。</div>
+  <h1>為什麼要<span style="color:#2e86c1">先按 A</span>，<br>再<span style="color:#f08a24">裝舵臂</span>？</h1>
+
+  <div class="big3">
+    <div><div class="ic">⭐</div>馬達的軸上，有一顆<b>看不見的星星</b>。</div>
+    <div><div class="ic">🅰️</div>按 A，星星一定會<b>轉回起點</b>。</div>
+    <div><div class="ic">🔧</div>裝上舵臂，舵臂就會<b>跟著星星一起轉</b>。</div>
+  </div>
+  <div class="so">所以：先按 A 讓星星回起點，再裝舵臂！</div>
+
+  <h2>📖 看兩個故事</h2>
+  <div class="tabs">
+    <button class="tab on" id="t1">😢 做法一：先裝舵臂</button>
+    <button class="tab" id="t2">😀 做法二：先按 A</button>
+  </div>
+  <div class="stage">
+    <div id="story"></div>
+    <div class="cap" id="cap"></div>
+    <div class="dots" id="dots"></div>
+    <div class="btns">
+      <button class="btn" id="again">↺ 重來</button>
+      <button class="btn go" id="next">下一步 ▶</button>
+    </div>
   </div>
 
-  <h2>① 對照看：同一台垃圾桶，順序不同</h2>
-  <div class="controls">
-    <button class="primary" id="play">▶ 自動播放</button>
-    <button id="next">下一步 ›</button>
-    <button id="restart">↺ 重來</button>
-    <label>上一組用完，軸停在 <input type="range" id="start" min="0" max="180" step="5" value="70"> <b id="startv">70°</b></label>
-    <span class="stepno" id="stepno">步驟 0／4</span>
+  <h2>🎮 換你排排看</h2>
+  <p style="text-align:center;margin:0 0 10px">依序點三張卡片，再按「開始」，看看蓋子聽不聽話！</p>
+  <div class="cards">
+    <button class="card a" data-k="A">🅰️ 按 A</button>
+    <button class="card arm" data-k="ARM">🔧 裝舵臂</button>
+    <button class="card b" data-k="B">🅱️ 按 B</button>
   </div>
-  <div class="pair">
-    <div class="card bad">
-      <h3>✗ 先鎖臂，再按 A</h3>
-      <div class="order">裝舵臂 → 通電按 A → 按 B</div>
-      <div id="simL"></div>
-      <div class="cap" id="capL"></div>
-      <div class="meters" id="mL"></div>
-      <div class="verdict" id="vL"></div>
-    </div>
-    <div class="card good">
-      <h3>✓ 先按 A 歸零，再鎖臂</h3>
-      <div class="order">通電按 A → 斷電裝舵臂 → 通電按 B</div>
-      <div id="simR"></div>
-      <div class="cap" id="capR"></div>
-      <div class="meters" id="mR"></div>
-      <div class="verdict" id="vR"></div>
-    </div>
+  <div class="slots" id="slots"></div>
+  <div class="btns">
+    <button class="btn" id="clear">清除</button>
+    <button class="btn go" id="run" disabled>開始 ▶</button>
   </div>
-  <div class="takeaway" id="take">按「▶ 自動播放」或「下一步」開始。可以先拖動上方滑桿，假設上一組把軸停在別的角度。</div>
+  <div class="result" id="result"></div>
+  <div class="stage" style="margin-top:6px"><div id="game"></div></div>
 
-  <h2>② 自己試試看</h2>
-  <div class="sandbox">
-    <div class="panel"><div id="simS"></div><div class="meters" id="mS"></div><div class="verdict" id="vS"></div></div>
-    <div class="panel">
-      <div class="controls">
-        <button id="sPower">🔌 通電</button>
-        <button class="a" id="sA">按 A（0°）</button>
-        <button class="b" id="sB">按 B</button>
-        <label>B＝<input type="range" id="sBv" min="10" max="180" step="10" value="40"> <b id="sBvv">40°</b></label>
-      </div>
-      <div class="controls" style="margin-top:8px">
-        <button class="arm" id="sInstall">🔧 舵臂平放、對齒鎖好</button>
-        <button id="sRemove">拆下舵臂</button>
-        <button id="sRand">🎲 換一組（軸隨機停在某處）</button>
-      </div>
-      <div class="log" id="log"></div>
-    </div>
+  <h2>🧭 裝之前：先看轉向</h2>
+  <div class="stage" style="padding:14px 22px">
+    <p style="margin:0 0 6px">SG90 從 0 度轉到 90 度，是順時針還是逆時針？每份資料寫的不一樣，所以要自己看：</p>
+    <ol style="margin:0;padding-left:1.4em">
+      <li>在馬達軸上貼一小段<b>膠帶</b>。</li>
+      <li>站在<b>看得到軸</b>的那一邊，按 B。</li>
+      <li>膠帶<b style="color:#27ae60">往上抬</b>（往蓋子那邊）→ 方向對了。<br>膠帶<b style="color:#d64541">往下轉</b> → 把馬達翻面，讓軸朝另一邊。</li>
+    </ol>
   </div>
+
+  <h2>🎬 看影片（有字幕）</h2>
+  <video controls preload="metadata" src="video.mp4" style="width:100%;border-radius:16px;background:#000"></video>
+
+  <details>
+    <summary>給老師：星星是什麼？</summary>
+    <p>星星代表馬達軸的 0° 位置。真正的馬達軸上看不出它停在哪裡（上一組可能停在任何角度），所以要先按 A，讓程式把軸送回 0°，再把舵臂平放鎖上，0° 才會剛好等於「蓋子關好」。上課時可以在軸上貼一小段紙膠帶，當作看得見的星星。</p>
+    <p>動畫假設馬達已確認安裝方向：按 B 時舵臂往上抬。馬達與垃圾桶比例放大畫。</p>
+  </details>
 </main>
-<footer>
-  動畫假設：馬達已依講義確認安裝方向，角度變大時舵臂往上抬；按 A＝0°，B 從 10° 起每次加 10°。紅色膠帶指針代表軸目前的角度（貼在 0° 的方向）。馬達與垃圾桶比例放大畫，方便觀察。
-</footer>
 
 <script>
-// ===== 幾何（與講義側視圖相同）=====
-const H = {x:70, y:120}, S = {x:96, y:131}, L = 80, R_TIP = 4, LID_W = 205, LID_T = 10;
-const NS = 'http://www.w3.org/2000/svg';
+// ===== 幾何（放大的兒童版側視圖）=====
+const H = {x:44, y:170}, S = {x:86, y:186}, L = 150, R_TIP = 7, LID_W = 300, LID_T = 14, B_DEG = 40;
 const rad = d => d*Math.PI/180;
-
-// 桶蓋角度：舵臂前端貼住蓋子底面（取 >=0）
 function lidAngle(phi){
   const T = {x:S.x+L*Math.cos(phi), y:S.y-L*Math.sin(phi)};
   const dx = T.x-H.x, dy = H.y-T.y, d = Math.hypot(dx,dy);
   return Math.atan2(dy,dx) + Math.asin(Math.min(1,R_TIP/d));
 }
-// 舵臂「平放」角：剛好讓蓋子平放（二分法求 lidAngle=0）
 const PHI_FLAT = (() => { let lo=rad(-30), hi=rad(30); for(let i=0;i<60;i++){ const m=(lo+hi)/2; if(lidAngle(m)>0) hi=m; else lo=m; } return (lo+hi)/2; })();
+const FLAT_DEG = PHI_FLAT*180/Math.PI;
+function rot(p,a){ const x=p.x-H.x, y=p.y-H.y; return {x:H.x+x*Math.cos(a)+y*Math.sin(a), y:H.y-x*Math.sin(a)+y*Math.cos(a)}; }
+const starPath = (() => { let d=''; for(let i=0;i<10;i++){ const r=i%2?5:12, a=-Math.PI/2+i*Math.PI/5; d+=(i?'L':'M')+(r*Math.cos(a)).toFixed(1)+' '+(r*Math.sin(a)).toFixed(1); } return d+'Z'; })();
 
-function rot(p, a){ // 繞 H 逆時針（畫面 y 向下）
-  const x=p.x-H.x, y=p.y-H.y;
-  return {x:H.x + x*Math.cos(a) + y*Math.sin(a), y:H.y - x*Math.sin(a) + y*Math.cos(a)};
-}
-
-class Sim {
+class Scene {
   constructor(el){
-    this.el = el; this.reset(70);
-    el.innerHTML = `<svg viewBox="0 0 320 270" xmlns="${NS}"><g transform="translate(0,22)">
-      <path d="M70 120 L75 245 L267 245 L272 120" fill="#eef3f7" stroke="#34495e" stroke-width="3" stroke-linejoin="round"/>
-      <text x="200" y="232" font-size="14" fill="#95a5a6" text-anchor="middle">桶身</text>
-      <polygon class="lid" fill="#7fb3d5" stroke="#1f4e79" stroke-width="2.5" stroke-linejoin="round"/>
-      <path d="M70 126 L76 126 L76 140 L70 140" fill="#95a5a6"/>
-      <rect x="76" y="127" width="10" height="11" rx="1.5" fill="#3b6fd1"/><rect x="138" y="127" width="10" height="11" rx="1.5" fill="#3b6fd1"/>
-      <rect x="85" y="123" width="54" height="20" rx="2.5" fill="#2f5fbf" stroke="#1a3a80" stroke-width="1.5"/>
-      <circle cx="108" cy="133" r="6" fill="#4a7de0" stroke="#1a3a80"/>
-      <line class="flat" x1="96" y1="131" stroke="#e67e22" stroke-width="1.4" stroke-dasharray="4 3" opacity=".7"/>
-      <g class="horn"><path d="M0 -7.5 L${L} -${R_TIP} A${R_TIP} ${R_TIP} 0 0 1 ${L} ${R_TIP} L0 7.5 A7.5 7.5 0 0 1 0 -7.5 Z" fill="#e67e22" stroke="#a04000" stroke-width="1.2"/>
-        ${[28,42,56,70].map(x=>`<circle cx="${x}" r="1.4" fill="#fff" opacity=".85"/>`).join('')}</g>
-      <g class="tape"><path d="M0 -2.2 L22 -2.2 L26 0 L22 2.2 L0 2.2 Z" fill="#e74c3c" stroke="#922b21" stroke-width=".8"/></g>
-      <circle cx="96" cy="131" r="4.2" fill="#fff" stroke="#c0392b" stroke-width="2.2"/>
-      <circle cx="70" cy="120" r="5.5" fill="#f1c40f" stroke="#7d6608" stroke-width="2"/>
-      <text class="ang" x="112" y="162" font-size="13" font-weight="800" fill="#c0392b" text-anchor="middle"></text>
-      <g class="pw"><circle cx="292" cy="-6" r="7"/><text x="280" y="-2" font-size="12" text-anchor="end" font-weight="700"></text></g>
-      <text class="bang" x="200" y="190" font-size="15" font-weight="900" fill="#c0392b" text-anchor="middle"></text>
-    </g></svg>`;
+    el.innerHTML = `<svg viewBox="0 0 400 395" xmlns="http://www.w3.org/2000/svg"><g transform="translate(0,45)">
+      <path d="M44 170 L52 335 L342 335 L350 170" fill="#e8f1f8" stroke="#34495e" stroke-width="4" stroke-linejoin="round"/>
+      <polygon class="lid" fill="#85c1e9" stroke="#1f618d" stroke-width="3" stroke-linejoin="round"/>
+      <text class="lidt" font-size="18" font-weight="800" fill="#1f618d" text-anchor="middle">蓋子</text>
+      <path d="M44 178 L54 178 L54 200 L44 200" fill="#95a5a6"/>
+      <rect x="54" y="180" width="14" height="18" rx="2" fill="#5b8def"/><rect x="152" y="180" width="14" height="18" rx="2" fill="#5b8def"/>
+      <rect x="66" y="174" width="88" height="30" rx="5" fill="#3867d6" stroke="#22408a" stroke-width="2"/>
+      <text x="125" y="226" font-size="16" font-weight="800" fill="#22408a" text-anchor="middle">馬達</text>
+      <g class="home"><line x1="${S.x}" y1="${S.y}" stroke="#27ae60" stroke-width="2" stroke-dasharray="5 4"/>
+        <text font-size="16" font-weight="900" fill="#27ae60">起點</text></g>
+      <g class="arm"><path d="M0 -12 L${L} -${R_TIP} A${R_TIP} ${R_TIP} 0 0 1 ${L} ${R_TIP} L0 12 A12 12 0 0 1 0 -12 Z" fill="#f08a24" stroke="#a85a0c" stroke-width="2"/>
+        <text x="${L*0.62}" y="5" font-size="15" font-weight="900" fill="#fff" text-anchor="middle">舵臂</text></g>
+      <g class="star"><line x1="0" y1="0" x2="30" y2="0" stroke="#c0392b" stroke-width="3"/>
+        <g transform="translate(34 0)"><path d="${starPath}" fill="#f9d423" stroke="#c48f00" stroke-width="1.5"/></g></g>
+      <circle cx="${S.x}" cy="${S.y}" r="7" fill="#fff" stroke="#c0392b" stroke-width="3"/>
+      <circle cx="${H.x}" cy="${H.y}" r="7" fill="#f1c40f" stroke="#7d6608" stroke-width="2"/>
+      </g>
+      <g class="plug" transform="translate(30 30)"><circle r="16" /><text y="7" font-size="20" text-anchor="middle">🔌</text></g>
+      <text class="plugt" x="54" y="36" font-size="17" font-weight="800"></text>
+      <g transform="translate(278 34)"><rect class="bub" x="-110" y="-24" width="220" height="40" rx="20"/>
+        <text class="st" y="4" font-size="19" font-weight="900" text-anchor="middle" fill="#fff"></text></g>
+    </svg>`;
     const q = s => el.querySelector(s);
-    Object.assign(this, {lid:q('.lid'), horn:q('.horn'), tape:q('.tape'), ang:q('.ang'), pwc:q('.pw circle'), pwt:q('.pw text'), flat:q('.flat'), bang:q('.bang')});
-    const fx = S.x + (L+6)*Math.cos(PHI_FLAT), fy = S.y - (L+6)*Math.sin(PHI_FLAT);
-    this.flat.setAttribute('x2', fx); this.flat.setAttribute('y2', fy);
-    this.draw();
+    Object.assign(this,{lid:q('.lid'),lidt:q('.lidt'),arm:q('.arm'),star:q('.star'),home:q('.home'),plugc:q('.plug circle'),plugt:q('.plugt'),bub:q('.bub'),st:q('.st')});
+    const hx = S.x+125*Math.cos(PHI_FLAT), hy = S.y-125*Math.sin(PHI_FLAT);
+    this.home.querySelector('line').setAttribute('x2',hx); this.home.querySelector('line').setAttribute('y2',hy);
+    const t = this.home.querySelector('text'); t.setAttribute('x', hx+6); t.setAttribute('y', hy+6);
+    this.reset(60);
   }
-  reset(start){ this.s = start; this.target = start; this.power = false; this.arm = false; this.offset = 0; }
-  get moving(){ return Math.abs(this.s - this.target) > 0.05; }
-  armRel(){ return this.s + this.offset; }        // 舵臂相對「平放」的角度（往上為正）
-  press(deg){ if(this.power) this.target = deg; }
-  install(){ this.arm = true; this.offset = -this.s; } // 平放裝上：鎖臂當下的軸角度＝平放
-  step(dt){ if(this.power && this.moving){ const v = 120*dt, d = this.target-this.s; this.s += Math.sign(d)*Math.min(Math.abs(d), v); } }
-  lidTheta(){ if(!this.arm) return 0; return Math.max(0, lidAngle(PHI_FLAT + rad(this.armRel()))); }
+  reset(s){ this.s=s; this.target=s; this.power=false; this.hasArm=false; this.offset=0; this.draw(); }
+  get moving(){ return Math.abs(this.s-this.target) > 0.05; }
+  rel(){ return this.s + this.offset; }
+  press(d){ this.power = true; this.target = d; }
+  unplug(){ this.power = false; this.target = this.s; }
+  install(){ this.unplug(); this.hasArm = true; this.offset = -this.s; }
+  theta(){ return this.hasArm ? Math.max(0, lidAngle(PHI_FLAT + rad(this.rel()))) : 0; }
+  step(dt){ if(this.power && this.moving){ const d=this.target-this.s; this.s += Math.sign(d)*Math.min(Math.abs(d), 80*dt); } }
+  status(){
+    if(!this.hasArm) return ['還沒裝舵臂','#95a5a6'];
+    if(this.rel() < -6) return ['舵臂掉下去了 ✗','#d64541'];
+    if(this.theta() > rad(4)) return ['蓋子打開了 ✓','#27ae60'];
+    if(Math.abs(this.offset) > 0.5) return ['看起來關好了……','#e67e22'];
+    return ['蓋子關好了 ✓','#27ae60'];
+  }
   draw(){
-    const th = this.lidTheta();
-    const pts = [H, {x:H.x+LID_W,y:H.y}, {x:H.x+LID_W,y:H.y-LID_T}, {x:H.x,y:H.y-LID_T}].map(p=>rot(p,th));
+    const th = this.theta();
+    const pts = [H,{x:H.x+LID_W,y:H.y},{x:H.x+LID_W,y:H.y-LID_T},{x:H.x,y:H.y-LID_T}].map(p=>rot(p,th));
     this.lid.setAttribute('points', pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' '));
-    const tapeDeg = -(this.s + PHI_FLAT*180/Math.PI);
-    this.tape.setAttribute('transform', `translate(${S.x} ${S.y}) rotate(${tapeDeg.toFixed(2)})`);
-    this.horn.style.display = this.arm ? '' : 'none';
-    this.flat.style.display = this.arm ? 'none' : '';
-    if(this.arm){ const d = -(this.armRel() + PHI_FLAT*180/Math.PI); this.horn.setAttribute('transform', `translate(${S.x} ${S.y}) rotate(${d.toFixed(2)})`); }
-    this.ang.textContent = `軸 ${Math.round(this.s)}°`;
-    this.pwc.setAttribute('fill', this.power ? '#2ecc71' : '#bdc3c7');
-    this.pwt.textContent = this.power ? '通電' : '斷電'; this.pwt.setAttribute('fill', this.power ? '#1e8449' : '#7f8c8d');
-    this.bang.textContent = (this.arm && this.armRel() < -8 && !this.moving) ? '舵臂掉進桶裡！' : '';
-  }
-  meters(){
-    const rel = Math.round(this.armRel());
-    return `<span>電源 <b>${this.power?'通電':'斷電'}</b></span><span>軸 <b>${Math.round(this.s)}°</b></span>` +
-      (this.arm ? `<span>舵臂（比平放）<b>${rel>0?'+':''}${rel}°</b></span><span>桶蓋 <b>${Math.round(this.lidTheta()*180/Math.PI)}°</b></span>`
-                : `<span>舵臂 <b>未安裝</b></span>`);
+    const m = rot({x:H.x+LID_W*0.42, y:H.y-LID_T-6}, th);
+    this.lidt.setAttribute('x', m.x); this.lidt.setAttribute('y', m.y);
+    this.lidt.setAttribute('transform', `rotate(${(-th*180/Math.PI).toFixed(1)} ${m.x} ${m.y})`);
+    this.star.setAttribute('transform', `translate(${S.x} ${S.y}) rotate(${(-(this.s+FLAT_DEG)).toFixed(2)})`);
+    this.arm.style.display = this.hasArm ? '' : 'none';
+    if(this.hasArm) this.arm.setAttribute('transform', `translate(${S.x} ${S.y}) rotate(${(-(this.rel()+FLAT_DEG)).toFixed(2)})`);
+    this.plugc.setAttribute('fill', this.power ? '#abebc6' : '#e5e7e9');
+    this.plugt.textContent = this.power ? '有電' : '沒電'; this.plugt.setAttribute('fill', this.power ? '#1e8449' : '#7f8c8d');
+    const [txt, col] = this.status(); this.st.textContent = txt; this.bub.setAttribute('fill', col);
   }
 }
 
-// ===== ① 對照動畫 =====
-const simL = new Sim(document.getElementById('simL')), simR = new Sim(document.getElementById('simR'));
+// ===== 故事 =====
+const stories = {
+  bad: [
+    {cap:'上一組同學用完，星星停在這裡。<br>（真的馬達上看不到星星喔！）', act:s=>s.reset(60)},
+    {cap:'直接把舵臂平平的裝上去。<br>可是星星<b style="color:#d64541">不在起點</b>……', act:s=>s.install()},
+    {cap:'按 A：星星轉回起點，<br>舵臂也被帶著轉，<b style="color:#d64541">掉下去了！</b>', act:s=>s.press(0)},
+    {cap:'按 B：舵臂抬不起來，<br><b style="color:#d64541">蓋子打不開</b> 😢', act:s=>s.press(B_DEG)},
+  ],
+  good: [
+    {cap:'上一組同學用完，星星停在這裡。<br>（真的馬達上看不到星星喔！）', act:s=>s.reset(60)},
+    {cap:'先按 A：星星<b style="color:#27ae60">轉回起點</b>。<br>這時還沒裝舵臂。', act:s=>s.press(0)},
+    {cap:'拔掉電，把舵臂平平的裝上去。<br>舵臂和星星<b style="color:#27ae60">對齊了</b>！', act:s=>s.install()},
+    {cap:'按 B：舵臂把蓋子推開 😀', act:s=>s.press(B_DEG)},
+    {cap:'按 A：舵臂回到起點，<br><b style="color:#27ae60">蓋子剛好關好</b> 🎉', act:s=>s.press(0)},
+  ],
+};
+const sc = new Scene(document.getElementById('story'));
+let which = 'bad', idx = 0;
 const $ = id => document.getElementById(id);
-let start = 70, stepIdx = 0, playing = false, B = 40;
+function show(){
+  const st = stories[which];
+  $('cap').innerHTML = '<span>' + st[idx].cap + '</span>';
+  $('dots').innerHTML = st.map((_,i)=>`<span class="${i<=idx?'on':''}">●</span>`).join('');
+  $('next').disabled = idx >= st.length-1;
+}
+function startStory(w){
+  which = w; idx = 0; stories[w][0].act(sc); show();
+  $('t1').classList.toggle('on', w==='bad'); $('t2').classList.toggle('on', w==='good');
+}
+$('t1').onclick = () => startStory('bad');
+$('t2').onclick = () => startStory('good');
+$('again').onclick = () => startStory(which);
+$('next').onclick = () => { if(sc.moving) return; const st=stories[which]; if(idx<st.length-1){ idx++; st[idx].act(sc); show(); } };
 
-function steps(){
-  const s0 = start;
-  return [
-    { L:[], R:[], cL:`上一組用完，軸停在 ${s0}°（看紅色膠帶指針）。舵臂還沒裝。`, cR:`一樣：軸停在 ${s0}°，舵臂還沒裝。` },
-    { L:[sm=>sm.install()], R:[sm=>{sm.power=true; sm.press(0);}],
-      cL:`直接把舵臂平放、對齒鎖好。<b>可是軸還停在 ${s0}°</b>，這個角度被當成「關蓋」了。`,
-      cR:`先通電、<b>按 A</b>：沒裝舵臂，只看到膠帶指針轉回 0°。` },
-    { L:[sm=>{sm.power=true; sm.press(0);}], R:[sm=>{sm.power=false; sm.install();}],
-      cL: s0===0 ? `通電、按 A：軸本來就在 0°，舵臂不動。<b>這次剛好停在 0° 才沒事</b>，但你事先看不出來。`
-                 : `通電、按 A：軸轉回 0°，<b>舵臂跟著往下轉 ${s0}°</b>，蓋子沒有被托住。`,
-      cR:`斷電，把舵臂平放、對齒鎖好。此時軸在 0°，所以 <b>0°＝蓋子關好</b>。` },
-    { L:[sm=>sm.press(B)], R:[sm=>{sm.power=true; sm.press(B);}],
-      cL: s0>=B ? `按 B（${B}°）：舵臂還在平放下方 ${s0-B}°，<b>蓋子打不開</b>。` : `按 B（${B}°）：舵臂只比平放高 ${B-s0}°，開口${s0===0?'正常':'變小了'}。`,
-      cR:`通電、按 B（${B}°）：舵臂往上轉 ${B}°，<b>把蓋子托起來</b>。` },
-    { L:[sm=>sm.press(0)], R:[sm=>sm.press(0)],
-      cL: s0===0 ? `按 A：回到平放，蓋子關好。順序錯了還能成功，是因為軸剛好在 0°。` : `再按 A：舵臂又掉回平放下方 ${s0}°。<b>按 A 不等於關蓋</b>，要拆臂重裝才會對。`,
-      cR:`按 A：回到 0°，舵臂回到平放，<b>蓋子剛好關好</b>。換誰來用都一樣。` },
-  ];
+// ===== 排排看 =====
+const gm = new Scene(document.getElementById('game'));
+const NAMES = {A:'🅰️ 按 A', ARM:'🔧 裝舵臂', B:'🅱️ 按 B'}, COLORS = {A:'#2e86c1', ARM:'#f08a24', B:'#8e44ad'};
+let seq = [], running = false, queue = [], wait = 0;
+function drawSlots(active=-1){
+  $('slots').innerHTML = [0,1,2].map(i => {
+    const k = seq[i];
+    const slot = k ? `<div class="slot f${i===active?' run':''}" style="background:${COLORS[k]}">${NAMES[k]}</div>` : `<div class="slot">${i+1}</div>`;
+    return slot + (i<2 ? '<span class="arrow">→</span>' : '');
+  }).join('');
+  document.querySelectorAll('.card').forEach(c => c.disabled = running || seq.includes(c.dataset.k));
+  $('run').disabled = running || seq.length < 3; $('clear').disabled = running;
 }
-function verdicts(){
-  if(stepIdx < 3) return ['',''];
-  const okL = start===0;
-  return [okL ? ['ok','剛好成功（軸恰好停在 0°）'] : ['ng','✗ 0° 不是關蓋位置，桶蓋開不了'], ['ok','✓ 按 A 關蓋、按 B 開蓋']];
-}
-function applyStep(i){
-  const st = steps()[i];
-  st.L.forEach(f=>f(simL)); st.R.forEach(f=>f(simR));
-  $('capL').innerHTML = st.cL; $('capR').innerHTML = st.cR;
-  $('stepno').textContent = `步驟 ${i}／4`;
-  const [vl, vr] = verdicts();
-  $('vL').className = 'verdict ' + (vl[0]||''); $('vL').textContent = vl[1]||'';
-  $('vR').className = 'verdict ' + (vr[0]||''); $('vR').textContent = vr[1]||'';
-  $('next').disabled = i >= 4;
-  if(i === 4) $('take').innerHTML = start===0
-    ? '這次上一組剛好把軸停在 0°，所以兩種順序都成功。把滑桿拖到別的角度再試一次，就會看到差別。<br><b>重點：軸停在哪裡看不出來，所以一定要先按 A，讓程式把軸送到 0°，再鎖舵臂。</b>'
-    : `<b>重點：鎖臂那一刻，軸在幾度，那個角度就變成「蓋子關好」的位置。</b><br>左邊鎖臂時軸在 ${start}°，所以按 A（0°）反而讓舵臂往下掉；右邊先按 A，0° 才會剛好等於關蓋。`;
-}
-function restart(){
-  playing = false; $('play').textContent = '▶ 自動播放';
-  simL.reset(start); simR.reset(start); stepIdx = 0; applyStep(0);
-  $('take').textContent = '按「▶ 自動播放」或「下一步」開始。可以先拖動上方滑桿，假設上一組把軸停在別的角度。';
-}
-$('next').onclick = () => { if(stepIdx < 4 && !simL.moving && !simR.moving){ stepIdx++; applyStep(stepIdx); } };
-$('restart').onclick = restart;
-$('play').onclick = () => {
-  if(playing){ playing = false; $('play').textContent = '▶ 自動播放'; return; }
-  if(stepIdx >= 4) restart();
-  playing = true; $('play').textContent = '⏸ 暫停'; waitT = 0.6;
+document.querySelectorAll('.card').forEach(c => c.onclick = () => { if(seq.length<3 && !seq.includes(c.dataset.k)){ seq.push(c.dataset.k); drawSlots(); } });
+$('clear').onclick = () => { seq = []; gm.reset(60); $('result').textContent=''; drawSlots(); };
+const ACT = {A:s=>s.press(0), ARM:s=>s.install(), B:s=>s.press(B_DEG)};
+$('run').onclick = () => {
+  running = true; gm.reset(60); $('result').className='result'; $('result').textContent='';
+  queue = seq.map((k,i)=>({f:()=>{drawSlots(i); ACT[k](gm);}}));
+  queue.push({f:()=>{ drawSlots(); $('result').textContent='🔍 測試：按 A 應該關蓋……'; gm.press(0); }});
+  queue.push({f:()=>{ $('result').textContent='🔍 測試：按 B 應該開蓋……'; gm.press(B_DEG); }});
+  queue.push({f:()=>{
+    running = false; drawSlots();
+    if(Math.abs(gm.offset) < 0.5){ $('result').className='result ok'; $('result').innerHTML='🎉 成功！裝舵臂的時候，星星在起點。'; }
+    else { $('result').className='result ng'; $('result').innerHTML='😢 蓋子不聽話！裝舵臂的時候，星星不在起點。<br>想想看：要先按哪一個？'; }
+  }});
+  wait = 0.3; drawSlots(0);
 };
-$('start').oninput = e => { start = +e.target.value; $('startv').textContent = start+'°'; restart(); };
-let waitT = 0;
 
-// ===== ② 沙盒 =====
-const simS = new Sim($('simS')); simS.reset(Math.round(Math.random()*36)*5);
-const log = msg => { const d = document.createElement('div'); d.innerHTML = msg; $('log').prepend(d); };
-function sUpdate(){
-  $('sPower').textContent = simS.power ? '⏻ 斷電' : '🔌 通電';
-  $('sA').disabled = !simS.power; $('sB').disabled = !simS.power;
-  $('sInstall').disabled = simS.arm; $('sRemove').disabled = !simS.arm;
-  $('sRand').disabled = simS.arm || simS.power;
-}
-$('sPower').onclick = () => { simS.power = !simS.power; simS.target = simS.s; log(simS.power ? '通電。' : '斷電，軸停在原地。'); sUpdate(); };
-$('sA').onclick = () => { simS.press(0); log('按 A：軸轉到 <b>0°</b>。'); };
-$('sB').onclick = () => { simS.press(+$('sBv').value); log(`按 B：軸轉到 <b>${$('sBv').value}°</b>。`); };
-$('sBv').oninput = e => $('sBvv').textContent = e.target.value + '°';
-$('sInstall').onclick = () => {
-  if(simS.power){ log('⚠ 請先<b>斷電</b>再裝舵臂。'); return; }
-  simS.install(); sUpdate();
-  log(Math.round(simS.s) === 0 ? '舵臂平放鎖好，此時軸在 <b>0°</b> ✓：之後按 A 就會關好蓋子。'
-                                : `舵臂平放鎖好，可是軸在 <b>${Math.round(simS.s)}°</b> ✗：之後按 A（0°）舵臂會往下掉 ${Math.round(simS.s)}°。`);
-};
-$('sRemove').onclick = () => { if(simS.power){ log('⚠ 請先斷電再拆舵臂。'); return; } simS.arm = false; sUpdate(); log('拆下舵臂。'); };
-$('sRand').onclick = () => { simS.reset(Math.round(Math.random()*36)*5); sUpdate(); log(`換一組：上一組把軸停在某個角度（看膠帶指針：${Math.round(simS.s)}°）。`); };
-log(`開始：軸停在 <b>${Math.round(simS.s)}°</b>，舵臂還沒裝。試試看：先按 A 歸零再裝，和直接裝，有什麼不同？`);
-sUpdate();
-
-function sVerdict(){
-  if(!simS.arm) return ['', ''];
-  if(simS.moving) return ['', ''];
-  const r = simS.armRel();
-  if(Math.abs(simS.offset) < 0.5) return ['ok', '✓ 鎖臂時軸在 0°：按 A 關蓋、按 B 開蓋'];
-  return ['ng', `✗ 鎖臂時軸在 ${Math.round(-simS.offset)}°，按 A 不會關蓋——拆下來，先按 A 再裝`];
-}
-
-// ===== 迴圈 =====
+// ===== 動畫迴圈 =====
 let last = performance.now();
 function loop(now){
-  const dt = Math.min(0.05, (now-last)/1000); last = now;
-  [simL, simR, simS].forEach(s => { s.step(dt); s.draw(); });
-  $('mL').innerHTML = simL.meters(); $('mR').innerHTML = simR.meters(); $('mS').innerHTML = simS.meters();
-  const [c, t] = sVerdict(); $('vS').className = 'verdict ' + c; $('vS').textContent = t;
-  if(playing && !simL.moving && !simR.moving){
-    waitT -= dt;
-    if(waitT <= 0){
-      if(stepIdx < 4){ stepIdx++; applyStep(stepIdx); waitT = 2.6; }
-      else { playing = false; $('play').textContent = '▶ 自動播放'; }
-    }
-  }
+  const dt = Math.min(0.05,(now-last)/1000); last = now;
+  [sc, gm].forEach(s => { s.step(dt); s.draw(); });
+  $('next').classList.toggle('go', !sc.moving);
+  if(queue.length && !gm.moving){ wait -= dt; if(wait <= 0){ queue.shift().f(); wait = 1.1; } }
   requestAnimationFrame(loop);
 }
-restart();
-requestAnimationFrame(loop);
+startStory('bad'); drawSlots(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>

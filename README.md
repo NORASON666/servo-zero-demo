@@ -8,4 +8,4 @@ micro:bit 感應垃圾桶的互動動畫：用位置型伺服馬達（SG90 類�
 
 線上看：https://norason666.github.io/servo-zero-demo/
 
-單一 HTML 檔（`docs/index.html`），不需安裝任何套件。
+單一 HTML 檔（`docs/index.html`），不需安裝任何套件。另附教學影片 `docs/video.mp4`（97 秒，字幕已燒入；`docs/video.srt` 為字幕檔）。
